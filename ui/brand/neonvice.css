@@ -1,0 +1,74 @@
+/* Neon Vice Mods editor: brand layer over Save Garage's design system (tokens.css). A modified version of Save Garage
+   by NotHGM; this file only restyles. Loaded last, so it wins over the default theme. */
+:root {
+  --nv-pink: #ff2bd6;
+  --nv-violet: #9b5cff;
+  --nv-cyan: #19e3ff;
+  --sg-vice-magenta: var(--nv-pink);
+  --sg-coral: var(--nv-violet);
+  --sg-tangerine: var(--nv-cyan);
+  --sg-flamingo: #ff8ae6;
+  --sg-sunset-ink: #0c0418;
+  --sg-sunset: linear-gradient(var(--sg-sunset-angle), var(--nv-pink) 0%, var(--nv-violet) 50%, var(--nv-cyan) 100%);
+  --sg-sunset-hi: linear-gradient(var(--sg-sunset-angle), #ff4fe0 0%, #ad78ff 50%, #4febff 100%);
+  --sg-horizon: linear-gradient(90deg, transparent 0%, var(--nv-pink) 12%, var(--nv-violet) 50%, var(--nv-cyan) 88%, transparent 100%);
+  --sg-night-950: #040309;
+  --sg-night-900: #08060f;
+  --sg-night-850: #110d1c;
+  --sg-night-800: #191427;
+  --sg-night-750: #231c35;
+  --sg-night-700: #3a3152;
+}
+body { background: radial-gradient(1200px 500px at 85% -10%, rgba(155, 92, 255, .14), transparent 60%),
+                    radial-gradient(900px 400px at -10% 0%, rgba(255, 43, 214, .10), transparent 60%), var(--sg-bg, #08060f); }
+
+/* the wordmark, drawn in the app's own display font */
+.brand .nv-wordmark { display: inline-flex; align-items: baseline; gap: .35em; font-family: "Archivo SG", system-ui, sans-serif;
+  font-weight: 900; font-stretch: 75%; font-size: 26px; letter-spacing: .04em; line-height: 1; text-transform: uppercase;
+  color: #fff; text-shadow: 0 0 6px rgba(255, 43, 214, .9), 0 0 18px rgba(255, 43, 214, .55); white-space: nowrap; }
+.brand .nv-wordmark em { font-style: italic; font-weight: 800; color: var(--nv-cyan);
+  text-shadow: 0 0 6px rgba(25, 227, 255, .9), 0 0 18px rgba(25, 227, 255, .5); }
+.brand .nv-mark { width: 30px; height: 30px; margin-inline-end: 10px; vertical-align: middle; filter: drop-shadow(0 0 6px rgba(155, 92, 255, .7)); }
+
+/* Save Garage's own Discord, support and VIP buttons don't belong in a modified version's header (NOTICE, term 3).
+   The Neon Vice pills take their place; the support link to Save Garage stays in the footer, next to the credit. */
+#discord-pill, #support-pill, #vip-pill, .legal .support-link, button[data-view="discord"] { display: none !important; }
+.nv-legal .nv-support-link { color: var(--nv-cyan); }
+/* updates come from our own builds, never from Save Garage's releases (engine/updater.py) */
+#update { display: none !important; }
+
+.mast-pill.nv-pill { border-color: rgba(255, 43, 214, .55); box-shadow: 0 0 12px rgba(255, 43, 214, .25) inset; }
+.mast-pill.nv-pill .nv-count { margin-inline-start: .4em; min-width: 1.4em; padding: 0 .35em; border-radius: 99px;
+  background: var(--nv-pink); color: #0c0418; font-weight: 700; font-size: .8em; text-align: center; }
+
+/* the footer credit (NOTICE, terms 1 and 2) */
+.nv-legal { display: block; margin-top: .5em; color: var(--sg-haze, #c4c1d8); }
+.nv-legal a { color: var(--nv-cyan); }
+.nv-credit-card { margin: 0 0 1.5rem; padding: 1rem 1.25rem; border: 1px solid rgba(155, 92, 255, .45); border-radius: 14px;
+  background: rgba(155, 92, 255, .08); }
+.nv-credit-card p { margin: .3em 0; }
+
+/* the Neon Vice mods panel */
+.nv-dialog { width: min(560px, 92vw); padding: 0; border: 1px solid rgba(155, 92, 255, .6); border-radius: 18px;
+  background: var(--sg-night-850); color: var(--sg-shell, #f8f0e8); box-shadow: 0 0 40px rgba(155, 92, 255, .35); }
+.nv-dialog::backdrop { background: rgba(4, 3, 9, .7); backdrop-filter: blur(3px); }
+.nv-dialog header { padding: 1.1rem 1.3rem .6rem; border-bottom: 1px solid var(--sg-night-700); }
+.nv-dialog h2 { margin: 0; font-family: "Archivo SG", system-ui, sans-serif; font-stretch: 80%; font-size: 1.6rem; text-transform: uppercase; }
+.nv-dialog h2 em { color: var(--nv-cyan); font-style: italic; }
+.nv-dialog .nv-sub { margin: .3rem 0 0; color: var(--sg-smoke, #a29fbb); font-size: .92rem; }
+.nv-dialog ul { list-style: none; margin: 0; padding: .6rem 1.3rem; max-height: 55vh; overflow: auto; }
+.nv-dialog li label { display: flex; gap: .8rem; align-items: flex-start; padding: .75rem .6rem; border-radius: 12px; cursor: pointer; }
+.nv-dialog li label:hover { background: var(--sg-night-800); }
+.nv-dialog li input { margin-top: .25rem; width: 1.1rem; height: 1.1rem; accent-color: var(--nv-pink); }
+.nv-dialog li b { display: block; }
+.nv-dialog li span { color: var(--sg-smoke, #a29fbb); font-size: .9rem; }
+.nv-dialog .nv-tag { margin-inline-start: .5em; padding: .05em .5em; border-radius: 99px; font-size: .72rem; font-weight: 700;
+  color: #0c0418; background: var(--sg-sign-yellow, #f6d732); vertical-align: middle; }
+.nv-dialog footer { display: flex; gap: .6rem; justify-content: flex-end; padding: .9rem 1.3rem 1.2rem; border-top: 1px solid var(--sg-night-700); }
+.nv-dialog .nv-note { margin: 0 1.3rem .4rem; color: var(--sg-sign-yellow-text, #f6e281); font-size: .88rem; }
+.nv-btn { padding: .6rem 1.1rem; border-radius: 99px; border: 1px solid var(--sg-night-700); background: var(--sg-night-800);
+  color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.nv-btn.primary { border: 0; background: var(--sg-sunset); color: #0c0418; }
+
+/* Save Garage's own Discord community links: not ours, so left out (our Discord is the header pill and config.js) */
+p:has(> a[data-sg-discord]), .dc-join { display: none !important; }
