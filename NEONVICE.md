@@ -50,6 +50,12 @@ the PS5's Data Transfer. Linux needs ports 1004 to 1006 (see "Linux notes" in RE
 
 Mods we give out to anyone are covered by the GPL too: whoever gets them gets their source and may share them.
 
+## Updates
+
+The Windows launcher runs `nvupdate.py` before the editor starts. It compares `NV_VERSION` with the one on the main branch
+of https://github.com/alyjahdupree-hue/neon-vice-editor and downloads only the files that changed. To ship an update:
+change the code, raise the number in `NV_VERSION` (for example 1.0.0 to 1.0.1), and push to main.
+
 ## What still depends on others
 
 - **GarlicSaves** decrypts and re-encrypts every PS5 save. Each user signs in with their own GarlicSaves account (free
