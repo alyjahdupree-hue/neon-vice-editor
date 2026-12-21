@@ -2,13 +2,14 @@
 # GNU GPL v3 with the additional terms in NOTICE; see LICENSE.
 """The Neon Vice updater: run by "Start Neon Vice Mods.bat" before the editor starts.
 
-It asks GitHub for the latest release of Neon Vice Mods' own repository. When that release is newer than NV_VERSION,
-it downloads the release's small app update (NeonViceMods-app-<version>.zip, the app files only, no Python), checks its
-SHA-256 against the .sha256 file published beside it, and puts the new files in place. Python, the private environment
-(.venv) and the user's saves are never touched. Any problem (offline, GitHub down, a bad download) leaves the editor as it
-is and it starts normally. Save Garage's own updater stays off (engine/updater.py): it would install Save Garage."""
+It reads NV_VERSION on the main branch of Neon Vice Mods' own GitHub repository. When that is newer than the local
+NV_VERSION, it asks GitHub for the list of files on main and downloads only the app files that changed, each checked
+against GitHub's own hash of it, then puts them in place together (the old ones come back if anything fails). Python,
+the private environment (.venv) and the user's saves are never touched. Offline, GitHub busy or anything else: the
+editor starts as it is. Save Garage's own updater stays off (engine/updater.py): it would install Save Garage.
+
+To ship an update: change the code, raise the number in NV_VERSION, and push to main."""
 import hashlib
-import io
 import json
 import os
 import re
@@ -16,12 +17,15 @@ import shutil
 import sys
 import tempfile
 import urllib.request
-import zipfile
 
 REPO = 'alyjahdupree-hue/neon-vice-editor'
+BRANCH = 'main'
 HERE = os.path.dirname(os.path.abspath(__file__))
-KEEP = {'.venv', 'wheels'}           # never replaced or removed by an update
-UA = {'User-Agent': 'NeonViceEditor-updater', 'Accept': 'application/vnd.github+json'}
+# what an update may change: the app's own files, as the Windows download ships them
+DIRS = ('engine/', 'ui/', 'vendor/', 'docs/', 'scripts/', 'tests/')
+FILES = {'requirements.txt', 'nvupdate.py', 'NV_VERSION', 'LICENSE', 'NOTICE', 'CREDITS.md', 'README.md', 'NEONVICE.md'}
+SKIP = ('ui/mm-hq/',)               # files the player imported on this PC
+UA = {'User-Agent': 'NeonViceEditor-updater'}
 
 
 def ver(s):
@@ -30,64 +34,80 @@ def ver(s):
 
 
 def get(url, limit):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20) as r:
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
         data = r.read(limit + 1)
     if len(data) > limit:
         raise ValueError('too big')
     return data
 
 
+def blob_sha(data):
+    return hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest()
+
+
+def wanted(path):
+    return (path in FILES or path.startswith(DIRS)) and not path.startswith(SKIP) and '..' not in path.split('/')
+
+
 def main():
     try:
         with open(os.path.join(HERE, 'NV_VERSION')) as f:
             mine = ver(f.read())
-        rel = json.loads(get('https://api.github.com/repos/%s/releases/latest' % REPO, 1 << 20))
-        new = ver(rel.get('tag_name'))
+        raw = 'https://raw.githubusercontent.com/%s/%s/' % (REPO, BRANCH)
+        new = ver(get(raw + 'NV_VERSION', 64).decode())
         if not mine or not new or new <= mine:
             return
+        tree = json.loads(get('https://api.github.com/repos/%s/git/trees/%s?recursive=1' % (REPO, BRANCH), 32 << 20))
+        if tree.get('truncated'):
+            return
+        todo = []
+        for e in tree.get('tree', []):
+            p = e.get('path', '')
+            if e.get('type') != 'blob' or not wanted(p):
+                continue
+            local = os.path.join(HERE, *p.split('/'))
+            try:
+                with open(local, 'rb') as f:
+                    if blob_sha(f.read()) == e['sha']:
+                        continue
+            except OSError:
+                pass
+            todo.append((p, e['sha']))
         tag = '%d.%d.%d' % new
-        assets = {a['name']: a['browser_download_url'] for a in rel.get('assets', [])}
-        name = 'NeonViceMods-app-%s.zip' % tag
-        if name not in assets or name + '.sha256' not in assets:
-            return
-        print('Neon Vice Mods %s is out. Updating (your saves are kept)...' % tag, flush=True)
-        want = get(assets[name + '.sha256'], 4096).decode().split()[0].lower()
-        blob = get(assets[name], 200 << 20)
-        if hashlib.sha256(blob).hexdigest() != want:
-            print('The update didn\'t download correctly, so it was skipped. Starting the current version.')
-            return
-        z = zipfile.ZipFile(io.BytesIO(blob))
-        names = z.namelist()
-        if any(n.startswith(('/', '\\')) or '..' in n.replace('\\', '/').split('/') for n in names):
-            return
+        print('Neon Vice Mods %s is out. Updating %d file(s), your saves are kept...' % (tag, len(todo)), flush=True)
         stage = tempfile.mkdtemp(prefix='nvupdate-', dir=HERE)
         try:
-            z.extractall(stage)
-            if not os.path.isfile(os.path.join(stage, 'engine', 'main.py')):
-                return
-            old_req = open(os.path.join(HERE, 'requirements.txt'), 'rb').read() if os.path.exists(os.path.join(HERE, 'requirements.txt')) else b''
-            old = os.path.join(stage, '.old')
-            os.mkdir(old)
-            moved = []
-            try:                             # the old files go aside first, so a failure puts them all back
-                for item in [i for i in os.listdir(stage) if i not in KEEP and i != '.old']:
-                    dst = os.path.join(HERE, item)
-                    if os.path.exists(dst):
-                        shutil.move(dst, os.path.join(old, item))
-                    moved.append(item)
-                    shutil.move(os.path.join(stage, item), dst)
+            for p, sha in todo:                 # everything is downloaded and checked before anything changes
+                data = get(raw + urllib.request.quote(p), 64 << 20)
+                if blob_sha(data) != sha:
+                    print('The update didn\'t download correctly, so it was skipped.')
+                    return
+                dst = os.path.join(stage, 'new', *p.split('/'))
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                with open(dst, 'wb') as f:
+                    f.write(data)
+            old_req = open(os.path.join(HERE, 'requirements.txt'), 'rb').read()
+            done = []
+            try:
+                for p, _ in todo:
+                    local = os.path.join(HERE, *p.split('/'))
+                    back = os.path.join(stage, 'old', *p.split('/'))
+                    if os.path.exists(local):
+                        os.makedirs(os.path.dirname(back), exist_ok=True)
+                        shutil.move(local, back)
+                    done.append(p)
+                    os.makedirs(os.path.dirname(local), exist_ok=True)
+                    shutil.move(os.path.join(stage, 'new', *p.split('/')), local)
             except Exception:
-                for item in moved:
-                    dst = os.path.join(HERE, item)
-                    if os.path.isdir(dst):
-                        shutil.rmtree(dst, ignore_errors=True)
-                    elif os.path.exists(dst):
-                        os.remove(dst)
-                    if os.path.exists(os.path.join(old, item)):
-                        shutil.move(os.path.join(old, item), dst)
+                for p in done:                  # put the old files back
+                    local = os.path.join(HERE, *p.split('/'))
+                    back = os.path.join(stage, 'old', *p.split('/'))
+                    if os.path.exists(local):
+                        os.remove(local)
+                    if os.path.exists(back):
+                        shutil.move(back, local)
                 raise
-            new_req = open(os.path.join(HERE, 'requirements.txt'), 'rb').read()
-            if new_req != old_req:
+            if open(os.path.join(HERE, 'requirements.txt'), 'rb').read() != old_req:
                 import subprocess
                 subprocess.call([sys.executable, '-m', 'pip', 'install', '-q', '--disable-pip-version-check', '-r',
                                  os.path.join(HERE, 'requirements.txt')])
