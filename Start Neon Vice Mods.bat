@@ -30,4 +30,4 @@ exit /b 1
 echo Setup didn't finish. Open this again to retry. If it keeps failing, send us a screenshot of this window.
 if exist "%APPDIR%\.venv" rmdir /s /q "%APPDIR%\.venv"
 pause
-exit /b 1
+exit /b 1

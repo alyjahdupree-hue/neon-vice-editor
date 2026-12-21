@@ -28,4 +28,4 @@ ui/vendor/** -text
 *.glb binary
 
 # Neon Vice: the launcher at the top keeps CRLF in every download, GitHub zips included
-/Start\ Neon\ Vice\ Mods.bat -text
+/Start*Vice*Mods.bat -text
