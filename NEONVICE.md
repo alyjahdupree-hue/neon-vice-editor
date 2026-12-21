@@ -50,6 +50,10 @@ the PS5's Data Transfer. Linux needs ports 1004 to 1006 (see "Linux notes" in RE
 
 Mods we give out to anyone are covered by the GPL too: whoever gets them gets their source and may share them.
 
+## Desktop app (1.1.0)
+
+On Windows, `Neon Vice Mods.pyw` (or the old .bat) opens the editor in its own window with no console: `engine/nvdesktop.py` sets up `.venv` the first time, updates silently, adds Desktop and Start menu shortcuts (icon `ui/brand/icon.ico`), runs the server in the background and stops it when the window closes. Old installs that start the .bat are handed over by `engine/main.py`.
+
 ## Updates
 
 The Windows launcher runs `nvupdate.py` before the editor starts. It compares `NV_VERSION` with the one on the main branch

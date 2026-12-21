@@ -23,7 +23,7 @@ BRANCH = 'main'
 HERE = os.path.dirname(os.path.abspath(__file__))
 # what an update may change: the app's own files, as the Windows download ships them
 DIRS = ('engine/', 'ui/', 'vendor/', 'docs/', 'scripts/', 'tests/')
-FILES = {'requirements.txt', 'nvupdate.py', 'NV_VERSION', 'LICENSE', 'NOTICE', 'CREDITS.md', 'README.md', 'NEONVICE.md'}
+FILES = {'requirements.txt', 'nvupdate.py', 'NV_VERSION', 'Neon Vice Mods.pyw', 'LICENSE', 'NOTICE', 'CREDITS.md', 'README.md', 'NEONVICE.md'}
 SKIP = ('ui/mm-hq/',)               # files the player imported on this PC
 UA = {'User-Agent': 'NeonViceEditor-updater'}
 

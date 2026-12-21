@@ -26,8 +26,7 @@ printf '%s\r\n' '@echo off' 'setlocal' 'title Neon Vice Mods' 'cd /d "%~dp0"' \
   '"%VPY%" -m pip install --disable-pip-version-check -q --no-index --find-links "%APPDIR%\wheels" -r "%APPDIR%\requirements.txt" || "%VPY%" -m pip install --disable-pip-version-check -q -r "%APPDIR%\requirements.txt" || goto fail' \
   ':run' \
   '"%VPY%" "%APPDIR%\nvupdate.py"' \
-  'echo Neon Vice Mods is starting. Your browser opens in a moment.' \
-  'echo Keep this window open while you use it. Close it, or click Quit in the page, to stop.' \
+  'echo Neon Vice Mods is opening in its own window.' \
   'set SAVEGARAGE_DESKTOP=1' \
   '"%VPY%" "%APPDIR%\engine\main.py" --open %*' \
   'pause' 'exit /b' \
@@ -40,14 +39,18 @@ printf '%s\r\n' '@echo off' 'setlocal' 'title Neon Vice Mods' 'cd /d "%~dp0"' \
   "echo Setup didn't finish. Open this again to retry. If it keeps failing, send us a screenshot of this window." \
   'if exist "%APPDIR%\.venv" rmdir /s /q "%APPDIR%\.venv"' \
   'pause' 'exit /b 1' > "$TOP/Start Neon Vice Mods.bat"
+printf '%s\n' '# Neon Vice Mods: double-click to open the editor in its own window (no console). Needs Python 3.10 or newer.' \
+  'import os, runpy' \
+  "runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'app', 'engine', 'nvdesktop.py'), run_name='__main__')" \
+  > "$TOP/Neon Vice Mods.pyw"
 printf '%s\r\n' "Neon Vice Mods editor $VERSION for Windows 10 and 11" '' \
   'A modified version of Save Garage, not the official one. Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage).' \
   'Free software under the GNU GPL v3 with the additional terms in app\NOTICE. The full source is in the app folder.' '' \
   'Before you start: install Python 3.10 or newer from python.org (tick "Add python.exe to PATH").' '' \
   '1. Unzip this whole folder somewhere that is not Downloads, for example C:\NeonViceMods.' \
-  '2. Double-click "Start Neon Vice Mods.bat". If SmartScreen appears, click More info, then Run anyway.' \
-  '3. The first start sets itself up (about a minute). When Windows Firewall asks about Python, allow it on private networks: the PS5 needs to reach this PC.' \
-  '4. Your browser opens the editor. The PC and the PS5 must be on the same home network. Follow the steps on screen.' '' \
+  '2. Double-click "Neon Vice Mods.pyw". (If that does nothing, double-click "Start Neon Vice Mods.bat" instead.)' \
+  '3. The first start sets itself up (about a minute) and adds a Neon Vice Mods shortcut to your desktop and Start menu. When Windows Firewall asks about Python, allow it on private networks: the PS5 needs to reach this PC.' \
+  '4. The editor opens in its own window and updates itself. The PC and the PS5 must be on the same home network. Follow the steps on screen.' '' \
   'Saves and backups are kept in %LOCALAPPDATA%\SaveGarage (the same place Save Garage uses).' \
   'What we changed and how to add our own mods: app\NEONVICE.md' > "$TOP/README.txt"
 python3 - "$STAGE" "$NAME" "$OUT/$NAME-$VERSION-windows.zip" <<'PY'
@@ -60,16 +63,4 @@ with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             p = os.path.join(root, name)
             z.write(p, os.path.relpath(p, parent))
 PY
-python3 - "$APP" "$OUT/$NAME-app-$VERSION.zip" <<'PY'
-import os, sys, zipfile
-app, archive = sys.argv[1:]
-with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-    for root, dirs, files in os.walk(app):
-        dirs[:] = sorted(d for d in dirs if not (root == app and d in ('wheels', '.venv')))
-        for name in sorted(files):
-            p = os.path.join(root, name)
-            z.write(p, os.path.relpath(p, app))
-PY
-(cd "$OUT" && sha256sum "$NAME-app-$VERSION.zip" > "$NAME-app-$VERSION.zip.sha256")
-rm -rf "$STAGE"
 echo "$OUT/$NAME-$VERSION-windows.zip"

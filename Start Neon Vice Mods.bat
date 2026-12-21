@@ -14,8 +14,7 @@ echo First start: setting Neon Vice Mods up. This takes about a minute and happe
 "%VPY%" -m pip install --disable-pip-version-check -q -r "%APPDIR%\requirements.txt" || goto fail
 :run
 "%VPY%" "%APPDIR%\nvupdate.py"
-echo Neon Vice Mods is starting. Your browser opens in a moment.
-echo Keep this window open while you use it. Close it, or click Quit in the page, to stop.
+echo Neon Vice Mods is opening in its own window.
 set SAVEGARAGE_DESKTOP=1
 "%VPY%" "%APPDIR%\engine\main.py" --open %*
 pause

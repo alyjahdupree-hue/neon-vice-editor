@@ -86,6 +86,23 @@ if __name__ == '__main__':
         sys.argv = [mod] + sys.argv[3:]
         runpy.run_module(mod, run_name='__main__', alter_sys=True)
     else:
+        # Neon Vice 1.1.0: the old "Start Neon Vice Mods.bat" starts here with --open. On Windows, hand over to the
+        # desktop app (own window, no console: engine/nvdesktop.py) and close the bat's console window.
+        if os.name == 'nt' and '--open' in sys.argv and os.environ.get('NV_DESKTOP') != '1':
+            _pyw = os.path.join(os.path.dirname(sys.executable), 'pythonw.exe')
+            _nvd = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'nvdesktop.py')
+            if os.path.isfile(_pyw) and os.path.isfile(_nvd):
+                import subprocess
+                subprocess.Popen([_pyw, _nvd], cwd=os.path.dirname(os.path.dirname(_nvd)),
+                                 creationflags=0x08000008, close_fds=True)
+                try:
+                    import psutil
+                    _p = psutil.Process(os.getppid())
+                    if _p.name().lower() == 'cmd.exe':
+                        _p.kill()
+                except Exception:
+                    pass
+                sys.exit(0)
         _options(sys.argv[1:])
         stack_dump_later()
         import bootstrap                # installs an update downloaded earlier, before the app's modules load
